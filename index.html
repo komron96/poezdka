@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Анкета на поездку</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{--sky:#1a63f0;--ink:#0c1d4a;--sun:#ffd426;--pale:#e3efff;--red:#c92a12}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;-webkit-tap-highlight-color:transparent;color-scheme:light;background:#fff;color:var(--ink);font:17px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.now,.go{font-family:"Dela Gothic One",Rubik,sans-serif;font-weight:400}
+h1,h2{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:0 0 22px;text-wrap:balance;outline:0}
+header{position:relative;height:clamp(170px,27vh,250px);background:var(--sky);overflow:hidden}
+header>svg{position:absolute;display:block}
+.clouds{left:0;bottom:-1px;width:100%;height:80px}
+.puff{width:130px;opacity:.9}
+.plane{width:clamp(150px,24vw,230px);top:26px;left:4%;transition:left 1.1s cubic-bezier(.5,0,.2,1)}
+[data-step="1"] .plane{left:28%}[data-step="2"] .plane{left:52%}[data-step="3"] .plane{left:calc(96% - clamp(150px,24vw,230px))}
+main{max-width:860px;margin:auto;padding:20px max(20px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+section+section{margin-top:52px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:600px){.tiles{grid-template-columns:1fr 1fr}.tiles button:last-child:nth-child(odd){grid-column:1/-1}}
+.tiles button{min-height:76px;border:0;border-radius:16px;background:var(--pale);font-weight:700;font-size:19px;padding:8px}
+@media(hover:hover){.tiles button:hover{background:#cbe0ff}}
+.tiles button:active,.go:active{transform:scale(.96)}
+.tiles button[aria-pressed=true]{background:var(--sun)}
+.ghost{position:relative;display:block;margin:22px auto 0;padding:5px 12px;border:0;border-radius:10px;background:var(--pale);font-size:14px;font-weight:500}
+.ghost::after{content:"";position:absolute;inset:-9px -12px}
+.ghost.gone{visibility:hidden}
+#sky{position:fixed;inset:0;z-index:9;overflow:hidden;pointer-events:none}
+.bub{position:absolute;left:0;top:0;display:grid;place-items:center;border-radius:50%;border:3px solid var(--sky);background:radial-gradient(circle at 30% 24%,#fff 0 9%,rgba(255,255,255,0) 10%),rgba(227,239,255,.94);font-weight:700;line-height:1;white-space:nowrap}
+.word{position:absolute;left:0;top:0;font:400 26px/1 "Dela Gothic One",Rubik,sans-serif;white-space:nowrap;-webkit-text-stroke:6px #fff;paint-order:stroke fill}
+.drip{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:50%;background:var(--sky)}
+#arena{position:relative;height:390px;border-radius:24px;background:var(--sky);overflow:hidden}
+#arena button{position:absolute;border:0;white-space:nowrap}
+.run{left:0;top:0;min-height:46px;padding:0 16px;border-radius:12px;background:#fff;font-weight:500;transition:transform .16s ease-out}
+.now{left:50%;top:50%;translate:-50% -50%;height:88px;padding:0 28px;border-radius:20px;background:var(--sun);font-size:28px;z-index:2}
+.now:active{scale:.94}
+.now[aria-pressed=true]{background:var(--ink);color:var(--sun);box-shadow:0 0 0 7px var(--sun)}
+.now[aria-pressed=true]::after{content:"✓";position:absolute;right:-20px;top:-22px;width:42px;height:42px;border-radius:50%;background:#fff;color:var(--ink);font:700 26px/42px Rubik,system-ui,sans-serif}
+.picked .run{opacity:.3;pointer-events:none}
+.note.ok{font-weight:700}
+.note{margin:12px 0 0;min-height:26px}
+.own{display:block;margin-top:22px;font-weight:700}
+.own input{display:block;width:100%;height:58px;margin-top:8px;padding:0 18px;border:3px solid var(--ink);border-radius:16px;background:#fff;font-weight:500}
+.own input.on{background:var(--sun)}
+.drop{position:relative;display:grid;place-items:center;text-align:center;gap:14px;padding:36px 20px;border-radius:24px;background:var(--pale);font-weight:700;font-size:20px;overflow-wrap:anywhere}
+.drop.on{background:var(--sun)}
+@media(hover:hover){.drop:hover{background:var(--sun)}}
+.drop:focus-within{outline:3px solid var(--ink);outline-offset:3px}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:40px}
+.go{min-height:62px;padding:0 38px;border:0;border-radius:18px;background:var(--ink);color:#fff;font-size:20px}
+@media(hover:hover){.go:hover{background:#1c3580}}
+@media(max-width:600px){header{height:150px}.plane{top:18px}section+section{margin-top:40px}.go{flex:1}.err{flex-basis:100%;order:-1}.err:empty{display:none}}
+.back{min-height:62px;padding:0 20px;border:0;background:none;font-weight:500;text-decoration:underline;text-underline-offset:4px}
+.err{margin:0;color:var(--red);font-weight:700}
+.pass{display:grid;grid-template-columns:1fr 190px;background:var(--sun);border-radius:24px;margin:0 0 30px}
+.pass dl{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:0;padding:26px}
+.pass dt{font-size:14px}.pass dd{margin:0;font-weight:700;font-size:21px;line-height:1.2;overflow-wrap:anywhere}
+.stub{border-left:4px dashed #fff;display:grid;place-content:center;text-align:center;padding:20px;font-weight:700}
+.stub b{font:400 46px/1.1 "Dela Gothic One",Rubik,sans-serif}
+@media(max-width:600px){.pass{grid-template-columns:1fr}.stub{border-left:0;border-top:4px dashed #fff}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header aria-hidden="true">
+<svg class="puff" style="left:12%;top:60%" viewBox="0 0 130 50"><path fill="#6fa3ff" d="M20 50a18 18 0 0 1 4-35 28 28 0 0 1 50-3 20 20 0 0 1 30 14 13 13 0 0 1 4 24z"/></svg>
+<svg class="puff" style="right:9%;top:12%" viewBox="0 0 130 50"><path fill="#6fa3ff" d="M20 50a18 18 0 0 1 4-35 28 28 0 0 1 50-3 20 20 0 0 1 30 14 13 13 0 0 1 4 24z"/></svg>
+<svg class="plane" viewBox="0 0 230 110"><path fill="#ffd426" d="M14 8h26l30 42H26z"/><path fill="#fff" d="M18 44h150c32 0 52 14 52 25S200 88 168 88H66C38 88 22 66 18 44z"/><path fill="#0c1d4a" d="M178 50c16 3 27 8 33 14h-33z"/><g fill="#1a63f0"><circle cx="72" cy="60" r="5"/><circle cx="92" cy="60" r="5"/><circle cx="112" cy="60" r="5"/><circle cx="132" cy="60" r="5"/><circle cx="152" cy="60" r="5"/></g><path fill="#ffd426" d="M96 72h46l-42 36H76z"/><path fill="#ffd426" d="M12 50h36l-14 14H4z"/></svg>
+<svg class="clouds" viewBox="0 0 1200 80" preserveAspectRatio="none"><path fill="#fff" d="M0 80V46q70-44 150-8 70-50 170-6 90-40 170 6 80-52 190-6 80-34 150 8 90-50 180-4 90-40 190 8v36z"/></svg>
+</header>
+<main>
+<div class="step">
+ <section><h1 tabindex="-1">Кто вы?</h1><div class="tiles" id="who"></div><button class="ghost" id="ghost"></button></section>
+ <section><h2>Когда купим билеты?</h2><div id="arena"><button class="now" id="now" aria-pressed="false">Сейчас</button></div><p class="note" id="tries" aria-live="polite">Выбирайте любой ответ, у нас демократия.</p></section>
+</div>
+<div class="step" hidden><h1 tabindex="-1">Какой у вас бюджет?</h1><div class="tiles" id="money"></div>
+ <label class="own">Свой вариант<input id="own" maxlength="60" autocomplete="off" placeholder="Напишите сумму или оправдание"></label></div>
+<div class="step" hidden><h1 tabindex="-1">Прикрепите паспорт</h1>
+ <label class="drop" id="drop"><svg width="110" height="146" viewBox="0 0 110 146" aria-hidden="true"><rect width="110" height="146" rx="10" fill="#0c1d4a"/><g fill="none" stroke="#ffd426" stroke-width="4"><circle cx="55" cy="62" r="27"/><ellipse cx="55" cy="62" rx="11" ry="27"/><path d="M28 62h54M35 112h40M42 124h26"/></g></svg><span id="fname">Нажмите и выберите фото</span><input type="file" id="file" aria-label="Файл с паспортом"></label>
+ <p class="note">Фотку члена и своего геморроя не отправлять</p></div>
+<div class="step" hidden>
+ <div class="pass"><dl><div><dt>Пассажир</dt><dd id="p1"></dd></div><div><dt>Покупка билетов</dt><dd>Сейчас</dd></div><div><dt>Бюджет</dt><dd id="p2"></dd></div><div><dt>Место</dt><dd>У туалета</dd></div></dl><div class="stub">Куда летим<b>ЖПА</b>в один конец</div></div>
+ <h1 tabindex="-1">Ваши ответы будут направлены в Телеграм, а теперь идите в жопу</h1><p class="note" id="sent" role="status"></p></div>
+<div class="nav"><button class="go" id="go">Дальше</button><button class="back" id="back">Назад</button><p class="err" id="err" role="alert"></p></div>
+</main>
+<div id="sky" aria-hidden="true"></div>
+<script>{
+// Тексты можно менять здесь
+const NAMES=['Азамат','Комрон','Федя И','Фируз','Умед','Федя Ш','Федя С','Муха'];
+// Что написано в пузырьках
+const WORDS={'Азамат':'хейтер','Комрон':'маймун','Федя И':'коррупция','Фируз':'BLM','Умед':'чёрт','Федя Ш':'саг','Федя С':'толстяк','Муха':'велик'};
+// Маленькая кнопка под именами: исчезает, если её нажать
+const GHOST='Вахоб',GHOST_WORD='размечтался';
+// Телеграм: ключ бота виден каждому, кто откроет код страницы
+const BOT_TOKEN='8447004518:AAGO9aeRulRzVBNfgLXJH-4ALQDiw-s88e0',CHAT_ID='5470137593';
+const RUN=['Не поеду','Никогда','Я чёрт','Завтра','Денег нет','Спрошу у мамы'];
+const MONEY=['3000','5000','10000','Я жмот','Я чёрт','Одна почка','Фируз заплатит'];
+const $=i=>document.getElementById(i),steps=[...document.querySelectorAll('.step')];
+let s={step:0,who:'',now:false,money:'',own:'',tries:0};
+let sending='';
+const tiles=(id,list,pick)=>list.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{pick(t);draw()};$(id).append(b)});
+tiles('who',NAMES,t=>{s.who=t;bubbles(WORDS[t])});
+$('ghost').textContent=GHOST;
+$('ghost').onclick=()=>{const q=$('ghost').getBoundingClientRect();clearSky();burst(q.left+q.width/2,q.top+q.height/2,GHOST_WORD);$('ghost').classList.add('gone')};
+tiles('money',MONEY,t=>{s.money=t;s.own='';$('own').value=''});
+$('own').oninput=e=>{s.own=e.target.value;if(s.own.trim())s.money='';draw()};
+$('now').onclick=()=>{s.now=true;draw()};
+// Нажатие мимо снимает выбор «Сейчас»; имена и «Дальше» его не трогают
+document.querySelector('main').addEventListener('click',e=>{if(s.step===0&&s.now&&!e.target.closest('#now,#who,.nav')){s.now=false;draw()}});
+
+// Пузырьки: всплывают снизу, замирают и лопаются по очереди
+const sky=$('sky'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let round=0;
+const clearSky=()=>{round++;sky.replaceChildren()};
+const add=(cls,text='')=>{const e=document.createElement('div');e.className=cls;e.textContent=text;sky.append(e);return e};
+const burst=(x,y,word)=>{
+ const w=add('word',word),W=innerWidth,at=k=>`translate(${Math.max(8,Math.min(W-w.offsetWidth-8,x-w.offsetWidth/2))}px,${y-w.offsetHeight/2}px) scale(${k})`;
+ w.animate([{transform:at(calm?1:.6)},{transform:at(calm?1:1.15),offset:.25},{transform:at(1),opacity:1,offset:.7},{transform:at(1),opacity:0}],{duration:900}).onfinish=()=>w.remove();
+ if(!calm)for(let i=0;i<9;i++){const d=add('drip'),a=i/9*6.283,go=(r,k)=>`translate(${x-5+Math.cos(a)*r}px,${y-5+Math.sin(a)*r}px) scale(${k})`;
+  d.animate([{transform:go(34,1)},{transform:go(86,0)}],{duration:420,easing:'ease-out'}).onfinish=()=>d.remove()}
+};
+const bubbles=word=>{
+ clearSky();if(!word)return;
+ const my=round,W=innerWidth,H=innerHeight,done=[];
+ for(let i=0;i<(calm?1:7);i++){
+  const e=add('bub',word);e.style.fontSize=14+i%3*3+'px';
+  const d=Math.max(72,e.offsetWidth+22);e.style.width=e.style.height=d+'px';
+  let x,y,top=-1e9;
+  for(let k=0;k<80;k++){const a=8+Math.random()*(W-d-16),b=H*.08+Math.random()*(H*.8-d);
+   const v=Math.min(40,...done.map(o=>Math.hypot(o[0]-a-d/2,o[1]-b-d/2)-(o[2]+d)/2));if(v>top){top=v;x=a;y=b}}
+  done.push([x+d/2,y+d/2,d]);
+  e.animate([{transform:`translate(${x}px,${calm?y:H+20}px)`},{transform:`translate(${x+14}px,${y+30}px)`,offset:.6},{transform:`translate(${x}px,${y}px)`}],{duration:calm?700:750+i*190,easing:'ease-out',fill:'both'}).onfinish=()=>{
+   if(my!==round)return;e.remove();burst(x+d/2,y+d/2,word)};
+ }
+};
+
+const arena=$('arena');
+const runs=RUN.map(t=>{const b=document.createElement('button');b.className='run';b.textContent=t;b.tabIndex=-1;arena.append(b);return{b,x:0,y:0}});
+const put=(r,x,y)=>{r.x=x;r.y=y;r.b.style.transform=`translate(${x}px,${y}px)`};
+const HOME=[[.05,.03],[.95,.09],[.5,.23],[.08,.77],[.95,.83],[.42,.98]];
+const home=()=>{const W=arena.clientWidth,H=arena.clientHeight;if(W)runs.forEach((r,i)=>put(r,HOME[i%6][0]*(W-r.b.offsetWidth),HOME[i%6][1]*(H-r.b.offsetHeight)))};
+const gap=(px,py,x,y,w,h)=>Math.hypot(Math.max(x-px,0,px-x-w),Math.max(y-py,0,py-y-h));
+const flee=(r,px,py)=>{
+ const W=arena.clientWidth,H=arena.clientHeight,w=r.b.offsetWidth,h=r.b.offsetHeight,n=$('now');
+ const block=runs.filter(o=>o!==r).map(o=>[o.x,o.y,o.b.offsetWidth,o.b.offsetHeight]);
+ block.push([(W-n.offsetWidth)/2,(H-n.offsetHeight)/2,n.offsetWidth,n.offsetHeight]);
+ let best,top=-1e9;
+ for(let i=0;i<90;i++){const x=6+Math.random()*(W-w-12),y=6+Math.random()*(H-h-12);
+  const hit=block.some(([a,b,c,d])=>x<a+c+6&&x+w+6>a&&y<b+d+6&&y+h+6>b);
+  const v=Math.min(gap(px,py,x,y,w,h),170)+Math.random()*50-(hit?400:0);
+  if(v>top){top=v;best=[x,y]}}
+ put(r,...best);
+};
+const scare=e=>{if(s.now||e.target===$('now'))return;let ran=false;const q=arena.getBoundingClientRect(),px=e.clientX-q.left,py=e.clientY-q.top;
+ for(const r of runs)if(r.b===e.target||gap(px,py,r.x,r.y,r.b.offsetWidth,r.b.offsetHeight)<(e.pointerType==='mouse'?34:14)){flee(r,px,py);ran=true}
+ if(ran){s.tries++;draw()}};
+arena.addEventListener('pointermove',scare);arena.addEventListener('pointerdown',scare);
+new ResizeObserver(home).observe(arena);document.fonts?.ready.then(home);
+
+const file=$('file');
+file.onchange=()=>{$('fname').textContent=file.files[0]?.name||'Нажмите и выберите фото';draw()};
+const budget=()=>s.own.trim()||s.money;
+function draw(){
+ document.body.dataset.step=s.step;
+ steps.forEach((e,i)=>e.hidden=i!==s.step);
+ for(const b of $('who').children)b.setAttribute('aria-pressed',b.textContent===s.who);
+ for(const b of $('money').children)b.setAttribute('aria-pressed',b.textContent===s.money);
+ $('now').setAttribute('aria-pressed',s.now);arena.classList.toggle('picked',s.now);$('tries').classList.toggle('ok',s.now);
+ $('tries').textContent=s.now?'Принято! Билеты покупаем сейчас.':s.tries?'Попыток отмазаться: '+s.tries:'Выбирайте любой ответ, у нас демократия.';
+ $('own').classList.toggle('on',!!s.own.trim());$('drop').classList.toggle('on',!!file.files.length);
+ $('p1').textContent=s.who;$('p2').textContent=budget();
+ $('back').hidden=!s.step||s.step===3;$('err').textContent='';
+ $('go').textContent=s.step!==3?'Дальше':sending==='fail'?'Отправить ещё раз':'Скопировать ответы';
+ $('sent').textContent={go:'Отправляем…',ok:'Отправлено ✓',fail:'Не отправилось. Проверьте интернет и попробуйте ещё раз.'}[sending]||'';
+}
+const move=n=>{s.step=n;draw();scrollTo(0,0);steps[n].querySelector('h1').focus({preventScroll:true})};
+const answers=()=>`Кто: ${s.who}\nБилеты: сейчас\nБюджет: ${budget()}\nПопыток отмазаться: ${s.tries}`;
+const send=async()=>{
+ if(sending==='go'||sending==='ok')return;
+ sending='go';draw();
+ const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),12000);
+ try{const r=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{method:'POST',signal:stop.signal,body:new URLSearchParams({chat_id:CHAT_ID,text:'✈️ Анкета на поездку\n'+answers()})});
+  sending=r.ok?'ok':'fail'}catch{sending='fail'}finally{clearTimeout(timer)}
+ draw();
+};
+$('back').onclick=()=>move(s.step-1);
+$('go').onclick=async()=>{
+ if(s.step===3){if(sending==='fail')return send();try{await navigator.clipboard.writeText(answers());$('go').textContent='Скопировано'}catch{$('err').textContent='Не скопировалось, сделайте скриншот'}return}
+ const bad=[!s.who?'Сначала признайтесь, кто вы':!s.now?'Выберите, когда купим билеты':'',!budget()?'Бюджет сам себя не укажет':'',!file.files.length?'Без паспорта не выпустим':''][s.step];
+ if(bad){$('err').textContent=bad;return}
+ clearSky();move(s.step+1);if(s.step===3)send();
+};
+const hot=window.claude?.hot,start=d=>{if(d&&'step'in d){s={...s,...d};$('own').value=s.own}draw()};
+hot?.snapshot?.(()=>s);
+hot?.ready?hot.ready(start):start(hot?.data);
+}</script></body></html>
