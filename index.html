@@ -184,26 +184,32 @@ const answers=()=>`Кто: ${s.who}\nБилеты: сейчас\nБюджет: $
 // Фото ужимается до 1600px и уходит как JPEG: так быстрее, и из него пропадают координаты съёмки
 const shrink=async f=>{
  const url=URL.createObjectURL(f);
- try{const im=new Image();im.src=url;await im.decode();
+ try{const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error('фото не открылось'));im.src=url});
   const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
   c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
-  return await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
- }catch{return null}finally{URL.revokeObjectURL(url)}
+  return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('фото не сжалось')),'image/jpeg',.85));
+ }finally{URL.revokeObjectURL(url)}
 };
 const post=async(method,data,ms)=>{
  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),ms),body=new FormData();
  body.append('chat_id',CHAT_ID);for(const k in data)body.append(k,...[data[k]].flat());
- try{return(await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`,{method:'POST',body,signal:stop.signal})).ok}finally{clearTimeout(timer)}
+ try{const r=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`,{method:'POST',body,signal:stop.signal});
+  if(!r.ok)throw Error((await r.json().catch(()=>({}))).description||'код '+r.status)}finally{clearTimeout(timer)}
 };
 const send=async()=>{
  if(sending==='go'||sending==='ok')return;
  sending='go';draw();
  const text='✈️ Анкета на поездку\n'+answers();
- try{const pic=file.files[0]&&await shrink(file.files[0]);
-  // Если Телеграм не принял фото, ответы всё равно уходят текстом
-  const ok=pic&&await post('sendPhoto',{caption:text,photo:[pic,'pasport.jpg']},45000)||await post('sendMessage',{text:text+'\nФото не прикрепилось'},12000);
-  sending=ok?'ok':'fail'}catch{sending='fail'}
+ // Сначала сжатое фото, потом оригинал файлом, в крайнем случае только текст с причиной
+ const f=file.files[0],why=[];
+ const ways=[
+  async()=>post('sendPhoto',{caption:text,photo:[await shrink(f),'pasport.jpg']},45000),
+  async()=>post('sendDocument',{caption:text,document:[f,f.name||'pasport']},60000),
+  async()=>post('sendMessage',{text:text+'\nФото не прикрепилось: '+why.join('; ')},12000)];
+ let done='fail';
+ for(const way of f?ways:ways.slice(2)){try{await way();done='ok';break}catch(e){if(e.name==='AbortError')break;why.push(e.message)}}
+ sending=done;
  draw();
 };
 $('back').onclick=()=>move(s.step-1);
