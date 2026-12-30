@@ -82,8 +82,8 @@ button{cursor:pointer;touch-action:manipulation}
 <div class="step" hidden><h1 tabindex="-1">Какой у вас бюджет?</h1><div class="tiles" id="money"></div>
  <label class="own">Свой вариант<input id="own" maxlength="60" autocomplete="off" placeholder="Напишите сумму или оправдание"></label></div>
 <div class="step" hidden><h1 tabindex="-1">Прикрепите паспорт</h1>
- <label class="drop" id="drop"><svg width="110" height="146" viewBox="0 0 110 146" aria-hidden="true"><rect width="110" height="146" rx="10" fill="#0c1d4a"/><g fill="none" stroke="#ffd426" stroke-width="4"><circle cx="55" cy="62" r="27"/><ellipse cx="55" cy="62" rx="11" ry="27"/><path d="M28 62h54M35 112h40M42 124h26"/></g></svg><span id="fname">Нажмите и выберите фото</span><input type="file" id="file" aria-label="Файл с паспортом"></label>
- <p class="note">Фотку члена и своего геморроя не отправлять</p></div>
+ <label class="drop" id="drop"><svg width="110" height="146" viewBox="0 0 110 146" aria-hidden="true"><rect width="110" height="146" rx="10" fill="#0c1d4a"/><g fill="none" stroke="#ffd426" stroke-width="4"><circle cx="55" cy="62" r="27"/><ellipse cx="55" cy="62" rx="11" ry="27"/><path d="M28 62h54M35 112h40M42 124h26"/></g></svg><span id="fname">Нажмите и выберите фото</span><input type="file" accept="image/*" id="file" aria-label="Файл с паспортом"></label>
+ <p class="note">Фотку члена и своего геморроя не отправлять. Фото улетит в Телеграм, настоящий паспорт не нужен.</p></div>
 <div class="step" hidden>
  <div class="pass"><dl><div><dt>Пассажир</dt><dd id="p1"></dd></div><div><dt>Покупка билетов</dt><dd>Сейчас</dd></div><div><dt>Бюджет</dt><dd id="p2"></dd></div><div><dt>Место</dt><dd>У туалета</dd></div></dl><div class="stub">Куда летим<b>ЖПА</b>в один конец</div></div>
  <h1 tabindex="-1">Ваши ответы будут направлены в Телеграм, а теперь идите в жопу</h1><p class="note" id="sent" role="status"></p></div>
@@ -181,12 +181,29 @@ function draw(){
 }
 const move=n=>{s.step=n;draw();scrollTo(0,0);steps[n].querySelector('h1').focus({preventScroll:true})};
 const answers=()=>`Кто: ${s.who}\nБилеты: сейчас\nБюджет: ${budget()}\nПопыток отмазаться: ${s.tries}`;
+// Фото ужимается до 1600px и уходит как JPEG: так быстрее, и из него пропадают координаты съёмки
+const shrink=async f=>{
+ const url=URL.createObjectURL(f);
+ try{const im=new Image();im.src=url;await im.decode();
+  const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+ }catch{return null}finally{URL.revokeObjectURL(url)}
+};
+const post=async(method,data,ms)=>{
+ const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),ms),body=new FormData();
+ body.append('chat_id',CHAT_ID);for(const k in data)body.append(k,...[data[k]].flat());
+ try{return(await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`,{method:'POST',body,signal:stop.signal})).ok}finally{clearTimeout(timer)}
+};
 const send=async()=>{
  if(sending==='go'||sending==='ok')return;
  sending='go';draw();
- const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),12000);
- try{const r=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{method:'POST',signal:stop.signal,body:new URLSearchParams({chat_id:CHAT_ID,text:'✈️ Анкета на поездку\n'+answers()})});
-  sending=r.ok?'ok':'fail'}catch{sending='fail'}finally{clearTimeout(timer)}
+ const text='✈️ Анкета на поездку\n'+answers();
+ try{const pic=file.files[0]&&await shrink(file.files[0]);
+  // Если Телеграм не принял фото, ответы всё равно уходят текстом
+  const ok=pic&&await post('sendPhoto',{caption:text,photo:[pic,'pasport.jpg']},45000)||await post('sendMessage',{text:text+'\nФото не прикрепилось'},12000);
+  sending=ok?'ok':'fail'}catch{sending='fail'}
  draw();
 };
 $('back').onclick=()=>move(s.step-1);
